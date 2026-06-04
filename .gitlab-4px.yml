@@ -1,0 +1,22 @@
+variables:
+  PROD_DIR: www/backend
+  PROD_ENV: build/.env.backend
+  PHP: php8.5
+
+stages:
+  - build-backend
+
+deploy:
+  stage: build-backend
+  only:
+    - master
+  script:
+    - cp -av $HOME/build/.env.backend .env
+    - source ~/.nvm/nvm.sh
+    - npm i
+    - npm run build
+    - $PHP ~/composer.phar install --prefer-dist --no-scripts -o
+    - rsync -azq --delete  --exclude={"docker","docker-volumes",".git",".env","phpunit.xml","Makefile","README.md","docker-compose.yml","server.php",".gitlab-ci.yml",".styleci.yml",".gitattributes",".editorconfig"} ./ $HOME/$PROD_DIR
+    - cd  $HOME/$PROD_DIR && $PHP artisan storage:link
+    - cd  $HOME/$PROD_DIR && $PHP artisan migrate --force
+    - cd  $HOME/$PROD_DIR && $PHP artisan optimize:clear
